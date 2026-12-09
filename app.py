@@ -1,0 +1,435 @@
+"""LearnSmart AI – Personalized Learning Recommendation System (Streamlit)"""
+
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+from sklearn.ensemble import (
+    GradientBoostingRegressor,
+    RandomForestClassifier,
+    RandomForestRegressor,
+)
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import r2_score
+from sklearn.metrics.pairwise import cosine_similarity
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+
+st.set_page_config(page_title="LearnSmart AI", page_icon="🎓", layout="wide")
+
+# ───────────────────────── Constants ─────────────────────────
+SUBJECTS = ["Maths Concept Background", "Programming Background"]
+SHORT = {"Maths Concept Background": "Maths", "Programming Background": "Programming"}
+SUBJECT_ICON = {"Maths Concept Background": "📐", "Programming Background": "💻"}
+LEVELS = ["Beginner", "Intermediate", "Advanced"]
+CATEGORIES = ["At Risk", "Average", "Good", "Excellent"]
+CAT_COLOR = {"At Risk": "#ef4444", "Average": "#f59e0b", "Good": "#3b82f6", "Excellent": "#10b981"}
+CAT_EMOJI = {"At Risk": "⚠️", "Average": "📘", "Good": "👍", "Excellent": "🏆"}
+TYPE_ICON = {"Video": "🎬", "Practice": "✏️", "Quiz": "🧠", "Article": "📖"}
+STATUS_COLOR = {"Weak": "#ef4444", "Moderate": "#f59e0b", "Strong": "#10b981"}
+FEATURES = [
+    "study_hours", "attendance", "sleep_hours", "previous_score", "quiz_marks",
+    "presentation_marks", "project_marks", "midterm_marks", "final_term_marks",
+    "Maths Concept Background", "Programming Background",
+]
+
+# ───────────────────────── Styling ─────────────────────────
+st.markdown(
+    """
+<style>
+#MainMenu, footer, header {visibility: hidden;}
+.block-container {padding-top: 1.6rem; max-width: 1150px;}
+html, body, [class*="css"] {font-family: 'Inter', 'Segoe UI', sans-serif;}
+
+.hero {
+  background: linear-gradient(120deg, #4f46e5 0%, #7c3aed 55%, #db2777 100%);
+  border-radius: 24px; padding: 38px 42px; color: #fff; margin-bottom: 22px;
+  box-shadow: 0 18px 40px -18px rgba(79,70,229,.65);
+}
+.hero h1 {margin: 0; font-size: 2.4rem; font-weight: 800; color: #fff; letter-spacing: -.5px;}
+.hero p  {margin: 6px 0 0; font-size: 1.05rem; opacity: .9; color: #fff;}
+
+.section-title {font-weight: 700; font-size: 1.05rem; color: #1e1b4b; margin: 0 0 4px;}
+
+.card {
+  background: #fff; border-radius: 18px; padding: 20px 22px;
+  border: 1px solid #ececf6; box-shadow: 0 6px 18px -12px rgba(30,27,75,.25);
+  height: 100%;
+}
+.stat-label {font-size: .78rem; color: #6b7280; text-transform: uppercase; letter-spacing: .08em; font-weight: 600;}
+.stat-value {font-size: 2.3rem; font-weight: 800; color: #1e1b4b; line-height: 1.15;}
+.stat-sub {font-size: .85rem; color: #6b7280;}
+.badge {display:inline-block; padding: 6px 16px; border-radius: 999px; color:#fff; font-weight: 700; font-size: 1.1rem;}
+
+.bar-wrap {background:#eef0fb; border-radius: 999px; height: 12px; overflow: hidden; margin: 8px 0 4px;}
+.bar-fill {height: 100%; border-radius: 999px;}
+.row-top {display:flex; justify-content: space-between; align-items:center; font-weight:600; color:#1e1b4b;}
+.pill {font-size:.72rem; font-weight:700; padding:3px 10px; border-radius:999px; color:#fff;}
+
+.res {display:flex; gap:14px; align-items:center; background:#fff; border:1px solid #ececf6;
+      border-radius:16px; padding:14px 18px; margin-bottom:10px;}
+.res .ico {font-size:1.6rem; background:#f1f0ff; width:46px; height:46px; border-radius:12px;
+           display:flex; align-items:center; justify-content:center;}
+.res .t {font-weight:700; color:#1e1b4b;}
+.res .m {font-size:.82rem; color:#6b7280;}
+.res .match {margin-left:auto; font-weight:800; color:#6366f1; font-size:1.1rem;}
+
+.day {background:#fff; border:1px solid #ececf6; border-radius:16px; padding:14px 16px; height:100%;}
+.day .d {font-weight:800; color:#6366f1; font-size:.9rem; margin-bottom:6px;}
+.day .p {font-weight:600; color:#1e1b4b; font-size:.9rem;}
+.day .s {color:#6b7280; font-size:.82rem; margin-top:2px;}
+
+.tip {background:#fff; border-left: 5px solid #6366f1; border-radius: 12px; padding: 12px 16px;
+      margin-bottom: 10px; color:#1e1b4b; font-weight:500; border-top:1px solid #ececf6;
+      border-right:1px solid #ececf6; border-bottom:1px solid #ececf6;}
+
+div[data-testid="stForm"] {border: none; padding: 0; background: transparent;}
+div[data-testid="stVerticalBlockBorderWrapper"] {border-radius: 18px; background:#fff;}
+div.stButton > button, div[data-testid="stFormSubmitButton"] > button {
+  background: linear-gradient(120deg, #4f46e5, #7c3aed); color: #fff; border: none;
+  border-radius: 14px; padding: .7rem 1rem; font-weight: 700; font-size: 1.05rem; width: 100%;
+}
+div.stButton > button:hover, div[data-testid="stFormSubmitButton"] > button:hover {
+  filter: brightness(1.08); color:#fff; border:none;
+}
+button[data-baseweb="tab"] {font-weight: 700;}
+.empty {text-align:center; padding: 46px 10px; color:#6b7280;}
+.empty .big {font-size: 3rem;}
+</style>
+""",
+    unsafe_allow_html=True,
+)
+
+
+def html(s: str):
+    """Render HTML without markdown treating indentation as a code block."""
+    st.markdown("\n".join(line.strip() for line in s.splitlines()), unsafe_allow_html=True)
+
+
+# ───────────────────────── Data + models (cached) ─────────────────────────
+@st.cache_resource(show_spinner="Training models…")
+def build_system():
+    rng = np.random.default_rng(42)
+    n = 10000
+    df = pd.DataFrame({
+        "study_hours": rng.uniform(1, 10, n),
+        "attendance": rng.uniform(50, 100, n),
+        "sleep_hours": rng.uniform(4, 9, n),
+        "previous_score": np.clip(rng.normal(65, 15, n), 20, 100),
+        "quiz_marks": rng.uniform(1, 10, n),
+        "presentation_marks": rng.uniform(1, 5, n),
+        "project_marks": rng.uniform(1, 10, n),
+        "midterm_marks": rng.uniform(1, 25, n),
+        "final_term_marks": rng.uniform(1, 50, n),
+    })
+    for subject in SUBJECTS:
+        df[subject] = np.clip(
+            df["previous_score"] + 1.5 * df["study_hours"] - 7 + rng.normal(0, 12, n), 10, 100
+        )
+    df["final_score"] = (
+        df["quiz_marks"] + df["presentation_marks"] + df["project_marks"]
+        + df["midterm_marks"] + df["final_term_marks"]
+    )
+    df["category"] = pd.cut(
+        df["final_score"], bins=[-1, 50, 65, 80, 101], labels=CATEGORIES
+    )
+    df = df.round(2)
+
+    X, y = df[FEATURES], df["final_score"]
+    X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, random_state=42)
+    scaler = StandardScaler()
+    X_tr_s, X_te_s = scaler.fit_transform(X_tr), scaler.transform(X_te)
+
+    models = {
+        "Linear Regression": LinearRegression(),
+        "Random Forest": RandomForestRegressor(n_estimators=200, random_state=42, n_jobs=-1),
+        "Gradient Boosting": GradientBoostingRegressor(n_estimators=200, random_state=42),
+    }
+    scores = {}
+    for name, model in models.items():
+        model.fit(X_tr_s, y_tr)
+        scores[name] = r2_score(y_te, model.predict(X_te_s))
+    best_name = max(scores, key=scores.get)
+
+    y_cat = df["category"].astype(str)
+    Xc_tr, Xc_te, yc_tr, yc_te = train_test_split(
+        X, y_cat, test_size=0.2, random_state=42, stratify=y_cat
+    )
+    clf = RandomForestClassifier(n_estimators=200, random_state=42, n_jobs=-1)
+    clf.fit(Xc_tr, yc_tr)
+
+    return models[best_name], best_name, scores[best_name], scaler, clf, clf.score(Xc_te, yc_te)
+
+
+best_model, best_name, best_r2, scaler, clf, clf_acc = build_system()
+
+# ───────────────────────── Recommendation logic ─────────────────────────
+catalog = pd.DataFrame(
+    [
+        ("Maths Concept Background", "Arithmetic and Algebra Basics", "Beginner", "Video", 30),
+        ("Maths Concept Background", "Fractions and Equations Practice", "Beginner", "Practice", 40),
+        ("Maths Concept Background", "Basic Maths Quiz", "Beginner", "Quiz", 15),
+        ("Maths Concept Background", "Functions and Graphs", "Intermediate", "Video", 45),
+        ("Maths Concept Background", "Trigonometry Problem Set", "Intermediate", "Practice", 50),
+        ("Maths Concept Background", "Intermediate Maths Quiz", "Intermediate", "Quiz", 20),
+        ("Maths Concept Background", "Calculus and Linear Algebra", "Advanced", "Article", 60),
+        ("Maths Concept Background", "Advanced Maths Challenge Quiz", "Advanced", "Quiz", 30),
+        ("Programming Background", "Python Basics: Variables and Loops", "Beginner", "Video", 40),
+        ("Programming Background", "Basic Programming Quiz", "Beginner", "Quiz", 15),
+        ("Programming Background", "Functions, Lists and Dictionaries", "Intermediate", "Practice", 50),
+        ("Programming Background", "Object Oriented Programming", "Intermediate", "Video", 55),
+        ("Programming Background", "Intermediate Programming Quiz", "Intermediate", "Quiz", 20),
+        ("Programming Background", "Data Structures and Algorithms", "Advanced", "Article", 70),
+        ("Programming Background", "Advanced Coding Challenge Quiz", "Advanced", "Quiz", 30),
+    ],
+    columns=["subject", "title", "level", "type", "minutes"],
+)
+COMBOS = [(s, l) for s in SUBJECTS for l in LEVELS]
+resource_matrix = np.array(
+    [np.eye(len(COMBOS))[COMBOS.index((r.subject, r.level))] for r in catalog.itertuples()]
+)
+
+
+def level_from_score(score):
+    return 0 if score < 50 else 1 if score < 75 else 2
+
+
+def status_of(score):
+    return "Weak" if score < 60 else "Moderate" if score < 75 else "Strong"
+
+
+def recommend_resources(scores, top_n=6):
+    need = np.zeros(len(COMBOS))
+    for subject in SUBJECTS:
+        weight = (100 - scores[subject]) / 100
+        level = level_from_score(scores[subject])
+        need[COMBOS.index((subject, LEVELS[level]))] = weight
+        for adj in (level - 1, level + 1):
+            if 0 <= adj < 3:
+                need[COMBOS.index((subject, LEVELS[adj]))] = 0.3 * weight
+    sim = cosine_similarity(need.reshape(1, -1), resource_matrix)[0]
+    rec = catalog.copy()
+    rec["match"] = (sim * 100).round(0)
+    return rec.sort_values("match", ascending=False).head(top_n).reset_index(drop=True)
+
+
+def quiz_plan(scores):
+    rows = []
+    for subject, score in sorted(scores.items(), key=lambda x: x[1]):
+        rows.append((
+            subject, LEVELS[level_from_score(score)],
+            15 if score < 50 else 10 if score < 75 else 5,
+            "Daily" if score < 50 else "Every 2 days" if score < 75 else "Weekly",
+        ))
+    return rows
+
+
+def study_plan(scores, daily_hours):
+    order = sorted(scores, key=lambda s: scores[s])
+    w = np.array([100 - scores[s] for s in order], dtype=float)
+    w = w / w.sum() if w.sum() else np.ones(len(order)) / len(order)
+    split = {s: round(float(h), 1) for s, h in zip(order, w * daily_hours * 6)}
+    days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+    weekly = [
+        (d, f"{SHORT[order[i % 2]]} · {round(daily_hours * .6, 1)}h",
+         f"{SHORT[order[(i + 1) % 2]]} · {round(daily_hours * .4, 1)}h")
+        for i, d in enumerate(days)
+    ]
+    weekly.append(("Sun", "Revise weak topics", "Mock quiz + rest"))
+    return split, weekly
+
+
+def make_tips(v):
+    tips = []
+    if v["study_hours"] < 3: tips.append(("⏰", "Increase daily study time"))
+    if v["attendance"] < 75: tips.append(("🏫", "Improve your attendance"))
+    if v["sleep_hours"] < 6: tips.append(("😴", "Aim for 6–8 hours of sleep"))
+    if v["quiz_marks"] < 6: tips.append(("🧠", "Practice more quizzes"))
+    if v["midterm_marks"] < 12.5: tips.append(("📝", "Focus on midterm preparation"))
+    if v["final_term_marks"] < 25: tips.append(("🎯", "Focus on final-term preparation"))
+    if v["Maths Concept Background"] < 60: tips.append(("📐", "Strengthen your maths concepts"))
+    if v["Programming Background"] < 60: tips.append(("💻", "Practice programming fundamentals"))
+    return tips or [("✨", "Your habits look great. Stay consistent!")]
+
+
+# ───────────────────────── Header ─────────────────────────
+html("""
+<div class="hero">
+  <h1>🎓 LearnSmart AI</h1>
+  <p>Your personal learning coach. Enter your details and get a tailored study plan.</p>
+</div>
+""")
+
+# ───────────────────────── Input form ─────────────────────────
+with st.form("student_form"):
+    name = st.text_input("Student name", placeholder="Your name", label_visibility="collapsed")
+
+    c1, c2, c3 = st.columns(3, gap="medium")
+    with c1:
+        with st.container(border=True):
+            st.markdown('<p class="section-title">📚 Study habits</p>', unsafe_allow_html=True)
+            study_hours = st.slider("Daily study hours", 0.0, 16.0, 5.0, 0.5)
+            attendance = st.slider("Attendance %", 0, 100, 80)
+            sleep_hours = st.slider("Daily sleep hours", 0.0, 12.0, 7.0, 0.5)
+            previous = st.slider("Previous exam score %", 0, 100, 65)
+    with c2:
+        with st.container(border=True):
+            st.markdown('<p class="section-title">📝 Assessment marks</p>', unsafe_allow_html=True)
+            quiz = st.slider("Quizzes (/10)", 1.0, 10.0, 6.0, 0.5)
+            presentation = st.slider("Presentation (/5)", 1.0, 5.0, 3.0, 0.5)
+            project = st.slider("Project (/10)", 1.0, 10.0, 6.0, 0.5)
+            midterm = st.slider("Midterm (/25)", 1.0, 25.0, 15.0, 0.5)
+            final_term = st.slider("Final term (/50)", 1.0, 50.0, 30.0, 0.5)
+    with c3:
+        with st.container(border=True):
+            st.markdown('<p class="section-title">🧩 Background</p>', unsafe_allow_html=True)
+            maths = st.slider("Maths concepts %", 0, 100, 60)
+            prog = st.slider("Programming %", 0, 100, 55)
+            available = st.slider("Hours/day for study plan", 1, 12, 4)
+
+    submitted = st.form_submit_button("✨  Analyze my learning")
+
+if submitted:
+    row = pd.DataFrame(
+        [[study_hours, attendance, sleep_hours, previous, quiz, presentation,
+          project, midterm, final_term, maths, prog]],
+        columns=FEATURES,
+    )
+    predicted = float(np.clip(best_model.predict(scaler.transform(row))[0], 0, 100))
+    st.session_state["result"] = dict(
+        name=name.strip() or "Student",
+        values=row.iloc[0].to_dict(),
+        scores={SUBJECTS[0]: maths, SUBJECTS[1]: prog},
+        total=quiz + presentation + project + midterm + final_term,
+        predicted=predicted,
+        category=clf.predict(row)[0],
+        proba=dict(zip(clf.classes_, clf.predict_proba(row)[0])),
+        hours=available,
+    )
+
+# ───────────────────────── Results ─────────────────────────
+res = st.session_state.get("result")
+
+if not res:
+    html("""
+    <div class="empty">
+      <div class="big">🚀</div>
+      <h3 style="color:#1e1b4b;margin:6px 0 0;">Ready when you are</h3>
+      <p>Fill in the details above and hit <b>Analyze</b>.</p>
+    </div>
+    """)
+    st.stop()
+
+scores, cat = res["scores"], res["category"]
+st.markdown(f"## 👋 Hi {res['name']}, here's your report")
+
+# Top stats
+a, b, c = st.columns(3, gap="medium")
+with a:
+    html(f"""<div class="card"><div class="stat-label">Predicted score</div>
+    <div class="stat-value">{res['predicted']:.1f}<span style="font-size:1.1rem;color:#9ca3af"> /100</span></div>
+    <div class="stat-sub">AI estimate · {best_name}</div></div>""")
+with b:
+    html(f"""<div class="card"><div class="stat-label">Performance</div>
+    <div style="margin:10px 0 8px"><span class="badge" style="background:{CAT_COLOR[cat]}">{CAT_EMOJI[cat]} {cat}</span></div>
+    <div class="stat-sub">Confidence {max(res['proba'].values()) * 100:.0f}%</div></div>""")
+with c:
+    html(f"""<div class="card"><div class="stat-label">Assessment total</div>
+    <div class="stat-value">{res['total']:.1f}<span style="font-size:1.1rem;color:#9ca3af"> /100</span></div>
+    <div class="stat-sub">Marks entered</div></div>""")
+
+st.write("")
+
+# Gauge + probabilities
+g1, g2 = st.columns([1, 1], gap="medium")
+with g1:
+    gauge = go.Figure(go.Indicator(
+        mode="gauge+number", value=res["predicted"],
+        number={"font": {"size": 44, "color": "#1e1b4b"}},
+        gauge={
+            "axis": {"range": [0, 100], "tickcolor": "#9ca3af"},
+            "bar": {"color": CAT_COLOR[cat], "thickness": 0.3},
+            "bgcolor": "#f3f4fb", "borderwidth": 0,
+            "steps": [
+                {"range": [0, 50], "color": "#fee2e2"},
+                {"range": [50, 65], "color": "#fef3c7"},
+                {"range": [65, 80], "color": "#dbeafe"},
+                {"range": [80, 100], "color": "#d1fae5"},
+            ],
+        },
+    ))
+    gauge.update_layout(height=270, margin=dict(l=25, r=25, t=30, b=10), paper_bgcolor="rgba(0,0,0,0)")
+    st.plotly_chart(gauge, width="stretch", config={"displayModeBar": False})
+with g2:
+    probs = [res["proba"].get(k, 0) * 100 for k in CATEGORIES]
+    fig = go.Figure(go.Bar(
+        x=probs, y=CATEGORIES, orientation="h",
+        marker_color=[CAT_COLOR[k] for k in CATEGORIES],
+        text=[f"{p:.0f}%" for p in probs], textposition="outside",
+    ))
+    fig.update_layout(
+        height=270, margin=dict(l=10, r=40, t=30, b=10), title="Category chances",
+        xaxis=dict(range=[0, 115], visible=False), yaxis=dict(autorange="reversed"),
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(color="#1e1b4b"),
+    )
+    st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+
+# Tabs
+t1, t2, t3, t4 = st.tabs(["💪 Strengths", "📚 Resources", "🗓️ Study plan", "💡 Tips"])
+
+with t1:
+    cols = st.columns(2, gap="medium")
+    for col, subject in zip(cols, SUBJECTS):
+        sc = scores[subject]
+        stt = status_of(sc)
+        with col:
+            html(f"""<div class="card">
+            <div class="row-top"><span>{SUBJECT_ICON[subject]} {SHORT[subject]}</span>
+            <span class="pill" style="background:{STATUS_COLOR[stt]}">{stt}</span></div>
+            <div class="bar-wrap"><div class="bar-fill" style="width:{sc}%;background:{STATUS_COLOR[stt]}"></div></div>
+            <div class="stat-sub">{sc:.0f}% · suggested level: <b>{LEVELS[level_from_score(sc)]}</b></div>
+            </div>""")
+
+with t2:
+    rec = recommend_resources(scores)
+    for r in rec.itertuples():
+        html(f"""<div class="res"><div class="ico">{TYPE_ICON[r.type]}</div>
+        <div><div class="t">{r.title}</div>
+        <div class="m">{SHORT[r.subject]} · {r.level} · {r.type} · {r.minutes} min</div></div>
+        <div class="match">{r.match:.0f}%</div></div>""")
+
+with t3:
+    split, weekly = study_plan(scores, res["hours"])
+    qcols = st.columns(2, gap="medium")
+    for col, (subject, level, q, freq) in zip(qcols, quiz_plan(scores)):
+        with col:
+            html(f"""<div class="card"><div class="stat-label">{SUBJECT_ICON[subject]} {SHORT[subject]} · {split[subject]} h/week</div>
+            <div class="stat-value" style="font-size:1.5rem">{q} questions · {freq}</div>
+            <div class="stat-sub">Quiz level: {level}</div></div>""")
+    st.write("")
+    day_cols = st.columns(7, gap="small")
+    for col, (d, p, s) in zip(day_cols, weekly):
+        with col:
+            html(f'<div class="day"><div class="d">{d}</div><div class="p">{p}</div><div class="s">{s}</div></div>')
+
+with t4:
+    for icon, text in make_tips(res["values"]):
+        html(f'<div class="tip">{icon}&nbsp; {text}</div>')
+
+# Download
+st.write("")
+weak = [SHORT[s] for s in SUBJECTS if status_of(scores[s]) == "Weak"]
+report = pd.DataFrame([{
+    "Student": res["name"],
+    "Assessment Total": round(res["total"], 2),
+    "Predicted Score": round(res["predicted"], 2),
+    "Performance": cat,
+    "Maths Concept Background": scores[SUBJECTS[0]],
+    "Programming Background": scores[SUBJECTS[1]],
+    "Weak Areas": ", ".join(weak) or "None",
+}])
+st.download_button(
+    "⬇️  Download report (CSV)", report.to_csv(index=False).encode(),
+    "learnsmart_student_report.csv", "text/csv",
+)
