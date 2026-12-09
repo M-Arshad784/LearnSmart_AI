@@ -18,9 +18,11 @@ from sklearn.preprocessing import StandardScaler
 st.set_page_config(page_title="LearnSmart AI", page_icon="🎓", layout="wide")
 
 # ───────────────────────── Constants ─────────────────────────
-SUBJECTS = ["Maths Concept Background", "Programming Background"]
-SHORT = {"Maths Concept Background": "Maths", "Programming Background": "Programming"}
-SUBJECT_ICON = {"Maths Concept Background": "📐", "Programming Background": "💻"}
+SUBJECTS = ["Maths Concept Background", "Programming Background", "Computer Concept Background"]
+SHORT = {"Maths Concept Background": "Maths", "Programming Background": "Programming",
+         "Computer Concept Background": "Computer"}
+SUBJECT_ICON = {"Maths Concept Background": "📐", "Programming Background": "💻",
+                "Computer Concept Background": "🖥️"}
 LEVELS = ["Beginner", "Intermediate", "Advanced"]
 CATEGORIES = ["At Risk", "Average", "Good", "Excellent"]
 CAT_COLOR = {"At Risk": "#ef4444", "Average": "#f59e0b", "Good": "#3b82f6", "Excellent": "#10b981"}
@@ -30,7 +32,7 @@ STATUS_COLOR = {"Weak": "#ef4444", "Moderate": "#f59e0b", "Strong": "#10b981"}
 FEATURES = [
     "study_hours", "attendance", "sleep_hours", "previous_score", "quiz_marks",
     "presentation_marks", "project_marks", "midterm_marks", "final_term_marks",
-    "Maths Concept Background", "Programming Background",
+    "Maths Concept Background", "Programming Background", "Computer Concept Background",
 ]
 
 # ───────────────────────── Styling ─────────────────────────
@@ -220,6 +222,13 @@ catalog = pd.DataFrame(
         ("Programming Background", "Intermediate Programming Quiz", "Intermediate", "Quiz", 20),
         ("Programming Background", "Data Structures and Algorithms", "Advanced", "Article", 70),
         ("Programming Background", "Advanced Coding Challenge Quiz", "Advanced", "Quiz", 30),
+        ("Computer Concept Background", "Computer Fundamentals and Hardware", "Beginner", "Video", 35),
+        ("Computer Concept Background", "Basic Computer Concepts Quiz", "Beginner", "Quiz", 15),
+        ("Computer Concept Background", "Operating Systems and Networking Basics", "Intermediate", "Video", 50),
+        ("Computer Concept Background", "Databases and File Systems Practice", "Intermediate", "Practice", 45),
+        ("Computer Concept Background", "Intermediate Computer Concepts Quiz", "Intermediate", "Quiz", 20),
+        ("Computer Concept Background", "Computer Architecture and Security", "Advanced", "Article", 60),
+        ("Computer Concept Background", "Advanced Computer Concepts Quiz", "Advanced", "Quiz", 30),
     ],
     columns=["subject", "title", "level", "type", "minutes"],
 )
@@ -269,9 +278,10 @@ def study_plan(scores, daily_hours):
     w = w / w.sum() if w.sum() else np.ones(len(order)) / len(order)
     split = {s: round(float(h), 1) for s, h in zip(order, w * daily_hours * 6)}
     days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+    k = len(order)
     weekly = [
-        (d, f"{SHORT[order[i % 2]]} · {round(daily_hours * .6, 1)}h",
-         f"{SHORT[order[(i + 1) % 2]]} · {round(daily_hours * .4, 1)}h")
+        (d, f"{SHORT[order[i % k]]} · {round(daily_hours * .6, 1)}h",
+         f"{SHORT[order[(i + 1) % k]]} · {round(daily_hours * .4, 1)}h")
         for i, d in enumerate(days)
     ]
     weekly.append(("Sun", "Revise weak topics", "Mock quiz + rest"))
@@ -288,6 +298,7 @@ def make_tips(v):
     if v["final_term_marks"] < 25: tips.append(("🎯", "Focus on final-term preparation"))
     if v["Maths Concept Background"] < 60: tips.append(("📐", "Strengthen your maths concepts"))
     if v["Programming Background"] < 60: tips.append(("💻", "Practice programming fundamentals"))
+    if v["Computer Concept Background"] < 60: tips.append(("🖥️", "Revise core computer concepts"))
     return tips or [("✨", "Your habits look great. Stay consistent!")]
 
 
@@ -337,12 +348,12 @@ with st.form("student_form"):
             presentation = num("Presentation (out of 5)", 1, 5, 0.5, "presentation")
             project = num("Major project (out of 10)", 1, 10, 0.5, "project")
             midterm = num("Midterm (out of 25)", 1, 25, 0.5, "midterm")
-            final_term = num("Final term (out of 50)", 1, 50, 0.5, "final_term")
     with c3:
         with st.container(border=True):
             section("3", "Background & plan", "Skills and your final-term goal")
             maths = num("Maths concepts (%)", 0, 100, 1, "maths")
             prog = num("Programming (%)", 0, 100, 1, "prog")
+            comp = num("Computer concepts (%)", 0, 100, 1, "comp")
             target = num("Target final term marks (out of 50)", 1, 50, 0.5, "target")
             available = num("Study hours per day for plan", 1, 12, 0.5, "available")
 
@@ -353,8 +364,9 @@ if submitted:
     required = {
         "Daily study hours": study_hours, "Attendance": attendance, "Daily sleep hours": sleep_hours,
         "Previous exam GPA": gpa, "Quizzes": quiz, "Presentation": presentation,
-        "Major project": project, "Midterm": midterm, "Final term": final_term,
-        "Maths concepts": maths, "Programming": prog, "Target final term marks": target,
+        "Major project": project, "Midterm": midterm,
+        "Maths concepts": maths, "Programming": prog, "Computer concepts": comp,
+        "Target final term marks": target,
         "Study hours per day for plan": available,
     }
     missing = [k for k, v in required.items() if v is None]
@@ -364,21 +376,20 @@ if submitted:
         previous = gpa / 4 * 100  # GPA (1-4) converted to the 0-100 scale the model was trained on
         row = pd.DataFrame(
             [[study_hours, attendance, sleep_hours, previous, quiz, presentation,
-              project, midterm, final_term, maths, prog]],
+              project, midterm, target, maths, prog, comp]],
             columns=FEATURES,
         )
         predicted = float(np.clip(best_model.predict(scaler.transform(row))[0], 0, 100))
         st.session_state["result"] = dict(
             name=(name or "").strip() or "Student",
             values=row.iloc[0].to_dict(),
-            scores={SUBJECTS[0]: maths, SUBJECTS[1]: prog},
-            total=quiz + presentation + project + midterm + final_term,
+            scores=dict(zip(SUBJECTS, [maths, prog, comp])),
+            total=quiz + presentation + project + midterm,
             predicted=predicted,
             category=clf.predict(row)[0],
             proba=dict(zip(clf.classes_, clf.predict_proba(row)[0])),
             hours=available,
             gpa=gpa,
-            final_term=final_term,
             target=target,
         )
 
@@ -401,15 +412,15 @@ a, b, c = st.columns(3, gap="medium")
 with a:
     html(f"""<div class="card kpi" style="--c:#6366f1"><div class="stat-label">Predicted score</div>
     <div class="stat-value">{res['predicted']:.1f} <small>/ 100</small></div>
-    <div class="stat-sub">AI estimate of final result</div></div>""")
+    <div class="stat-sub">If you reach your final term target</div></div>""")
 with b:
     html(f"""<div class="card kpi" style="--c:{CAT_COLOR[cat]}"><div class="stat-label">Performance</div>
     <div style="margin:10px 0 8px"><span class="badge" style="background:{CAT_COLOR[cat]}">{cat}</span></div>
     <div class="stat-sub">Confidence {max(res['proba'].values()) * 100:.0f}%</div></div>""")
 with c:
-    html(f"""<div class="card kpi" style="--c:#0ea5e9"><div class="stat-label">Assessment total</div>
-    <div class="stat-value">{res['total']:.1f} <small>/ 100</small></div>
-    <div class="stat-sub">Sum of your marks</div></div>""")
+    html(f"""<div class="card kpi" style="--c:#0ea5e9"><div class="stat-label">Marks so far</div>
+    <div class="stat-value">{res['total']:.1f} <small>/ 50</small></div>
+    <div class="stat-sub">Before the final term</div></div>""")
 
 st.write("")
 
@@ -455,7 +466,7 @@ t1, t2, t3, t4 = st.tabs(["Strengths", "Resources", "Study plan", "Tips"])
 
 with t1:
     st.write("")
-    cols = st.columns(2, gap="medium")
+    cols = st.columns(3, gap="medium")
     for col, subject in zip(cols, SUBJECTS):
         sc = scores[subject]
         stt = status_of(sc)
@@ -479,25 +490,21 @@ with t3:
     st.write("")
     split, weekly = study_plan(scores, res["hours"])
 
-    cur, tgt = res["final_term"], res["target"]
-    base = res["total"] - cur
-    proj = base + tgt
+    tgt = res["target"]
+    proj = res["total"] + tgt
     pcat = category_of(proj)
-    gap = tgt - cur
-    gap_txt = f"+{gap:g}" if gap > 0 else f"{gap:g}"
     html(f"""<div class="card" style="margin-bottom:16px">
     <div class="stat-label">🎯 Final term plan</div>
     <div style="display:flex;gap:34px;flex-wrap:wrap;margin-top:10px;align-items:flex-end">
-      <div><div class="stat-sub">Target marks</div><div class="stat-value">{tgt:g} <small>/ 50</small></div></div>
-      <div><div class="stat-sub">Current marks</div><div class="stat-value">{cur:g} <small>/ 50</small></div></div>
-      <div><div class="stat-sub">Change needed</div><div class="stat-value">{gap_txt}</div></div>
+      <div><div class="stat-sub">Marks so far</div><div class="stat-value">{res['total']:.1f} <small>/ 50</small></div></div>
+      <div><div class="stat-sub">Final term target</div><div class="stat-value">{tgt:g} <small>/ 50</small></div></div>
       <div><div class="stat-sub">Projected total</div><div class="stat-value">{proj:.1f} <small>/ 100</small></div></div>
       <div><span class="badge" style="background:{CAT_COLOR[pcat]}">{pcat}</span></div>
     </div>
-    <div class="bar-wrap" style="margin-top:16px"><div class="bar-fill" style="width:{tgt / 50 * 100:.0f}%;background:#6366f1"></div></div>
+    <div class="bar-wrap" style="margin-top:16px"><div class="bar-fill" style="width:{min(proj, 100):.0f}%;background:#6366f1"></div></div>
     <div class="stat-sub">Target is {tgt / 50 * 100:.0f}% of the final term paper</div></div>""")
 
-    qcols = st.columns(2, gap="medium")
+    qcols = st.columns(3, gap="medium")
     for col, (subject, level, q, freq) in zip(qcols, quiz_plan(scores)):
         with col:
             html(f"""<div class="card"><div class="stat-label">{SUBJECT_ICON[subject]} {SHORT[subject]} · {split[subject]} h / week</div>
@@ -519,13 +526,15 @@ st.write("")
 weak = [SHORT[s] for s in SUBJECTS if status_of(scores[s]) == "Weak"]
 report = pd.DataFrame([{
     "Student": res["name"],
-    "Assessment Total": round(res["total"], 2),
+    "Marks So Far (out of 50)": round(res["total"], 2),
+    "Projected Total": round(res["total"] + res["target"], 2),
     "Predicted Score": round(res["predicted"], 2),
     "Performance": cat,
     "Previous GPA": res["gpa"],
     "Final Term Target": res["target"],
     "Maths Concept Background": scores[SUBJECTS[0]],
     "Programming Background": scores[SUBJECTS[1]],
+    "Computer Concept Background": scores[SUBJECTS[2]],
     "Weak Areas": ", ".join(weak) or "None",
 }])
 _, mid, _ = st.columns([1, 1, 1])
