@@ -149,7 +149,9 @@ def html(s: str):
 
 # ───────────────────────── Data + models (cached) ─────────────────────────
 @st.cache_resource(show_spinner="Training models…")
-def build_system():
+def build_system(features, subjects):
+    """features/subjects are arguments so the cache refreshes whenever they change."""
+    features = list(features)
     rng = np.random.default_rng(42)
     n = 10000
     df = pd.DataFrame({
@@ -163,7 +165,7 @@ def build_system():
         "midterm_marks": rng.uniform(1, 25, n),
         "final_term_marks": rng.uniform(1, 50, n),
     })
-    for subject in SUBJECTS:
+    for subject in subjects:
         df[subject] = np.clip(
             df["previous_score"] + 1.5 * df["study_hours"] - 7 + rng.normal(0, 12, n), 10, 100
         )
@@ -176,7 +178,7 @@ def build_system():
     )
     df = df.round(2)
 
-    X, y = df[FEATURES], df["final_score"]
+    X, y = df[features], df["final_score"]
     X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, random_state=42)
     scaler = StandardScaler()
     X_tr_s, X_te_s = scaler.fit_transform(X_tr), scaler.transform(X_te)
@@ -202,7 +204,7 @@ def build_system():
     return models[best_name], best_name, scores[best_name], scaler, clf, clf.score(Xc_te, yc_te)
 
 
-best_model, best_name, best_r2, scaler, clf, clf_acc = build_system()
+best_model, best_name, best_r2, scaler, clf, clf_acc = build_system(tuple(FEATURES), tuple(SUBJECTS))
 
 # ───────────────────────── Recommendation logic ─────────────────────────
 catalog = pd.DataFrame(
