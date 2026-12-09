@@ -23,7 +23,7 @@ LearnSmart_AI is an AI-powered learning recommendation system that uses Machine 
 1. Clone the repository:
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone [YOUR_GITHUB_REPOSITORY_URL](https://github.com/M-Arshad784/LearnSmart_AI)
 ```
 
 2. Navigate to the project directory:
