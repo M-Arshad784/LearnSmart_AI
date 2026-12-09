@@ -305,12 +305,16 @@ def section(n, title, sub):
     html(f'<div class="sec"><div class="n">{n}</div><div><div class="h">{title}</div><div class="s">{sub}</div></div></div>')
 
 
-def num(label, lo, hi, step, key):
-    """Typed numeric input (empty until the student fills it in)."""
+def num(label, lo, hi, step, key, fmt=None):
+    """Typed numeric input (empty until the student fills it in). Decimals allowed."""
     return st.number_input(
         label, min_value=float(lo), max_value=float(hi), value=None,
-        step=float(step), placeholder=f"{lo:g} – {hi:g}", key=key,
+        step=float(step), placeholder=f"{lo:g} – {hi:g}", key=key, format=fmt,
     )
+
+
+def category_of(total):
+    return "At Risk" if total <= 50 else "Average" if total <= 65 else "Good" if total <= 80 else "Excellent"
 
 
 # ───────────────────────── Input form ─────────────────────────
@@ -325,7 +329,7 @@ with st.form("student_form"):
             study_hours = num("Daily study hours", 0, 16, 0.5, "study_hours")
             attendance = num("Attendance (%)", 0, 100, 1, "attendance")
             sleep_hours = num("Daily sleep hours", 0, 12, 0.5, "sleep_hours")
-            previous = num("Previous exam score (%)", 0, 100, 1, "previous")
+            gpa = num("Previous exam GPA (1 – 4)", 1, 4, 0.01, "gpa", "%.2f")
     with c2:
         with st.container(border=True):
             section("2", "Assessment marks", "Marks obtained so far")
@@ -336,9 +340,10 @@ with st.form("student_form"):
             final_term = num("Final term (out of 50)", 1, 50, 0.5, "final_term")
     with c3:
         with st.container(border=True):
-            section("3", "Background", "Current skill level")
+            section("3", "Background & plan", "Skills and your final-term goal")
             maths = num("Maths concepts (%)", 0, 100, 1, "maths")
             prog = num("Programming (%)", 0, 100, 1, "prog")
+            target = num("Target final term marks (out of 50)", 1, 50, 0.5, "target")
             available = num("Study hours per day for plan", 1, 12, 0.5, "available")
 
     st.write("")
@@ -347,14 +352,16 @@ with st.form("student_form"):
 if submitted:
     required = {
         "Daily study hours": study_hours, "Attendance": attendance, "Daily sleep hours": sleep_hours,
-        "Previous exam score": previous, "Quizzes": quiz, "Presentation": presentation,
+        "Previous exam GPA": gpa, "Quizzes": quiz, "Presentation": presentation,
         "Major project": project, "Midterm": midterm, "Final term": final_term,
-        "Maths concepts": maths, "Programming": prog, "Study hours per day for plan": available,
+        "Maths concepts": maths, "Programming": prog, "Target final term marks": target,
+        "Study hours per day for plan": available,
     }
     missing = [k for k, v in required.items() if v is None]
     if missing:
         st.error("Please fill in: " + ", ".join(missing))
     else:
+        previous = gpa / 4 * 100  # GPA (1-4) converted to the 0-100 scale the model was trained on
         row = pd.DataFrame(
             [[study_hours, attendance, sleep_hours, previous, quiz, presentation,
               project, midterm, final_term, maths, prog]],
@@ -370,6 +377,9 @@ if submitted:
             category=clf.predict(row)[0],
             proba=dict(zip(clf.classes_, clf.predict_proba(row)[0])),
             hours=available,
+            gpa=gpa,
+            final_term=final_term,
+            target=target,
         )
 
 # ───────────────────────── Results ─────────────────────────
@@ -468,6 +478,25 @@ with t2:
 with t3:
     st.write("")
     split, weekly = study_plan(scores, res["hours"])
+
+    cur, tgt = res["final_term"], res["target"]
+    base = res["total"] - cur
+    proj = base + tgt
+    pcat = category_of(proj)
+    gap = tgt - cur
+    gap_txt = f"+{gap:g}" if gap > 0 else f"{gap:g}"
+    html(f"""<div class="card" style="margin-bottom:16px">
+    <div class="stat-label">🎯 Final term plan</div>
+    <div style="display:flex;gap:34px;flex-wrap:wrap;margin-top:10px;align-items:flex-end">
+      <div><div class="stat-sub">Target marks</div><div class="stat-value">{tgt:g} <small>/ 50</small></div></div>
+      <div><div class="stat-sub">Current marks</div><div class="stat-value">{cur:g} <small>/ 50</small></div></div>
+      <div><div class="stat-sub">Change needed</div><div class="stat-value">{gap_txt}</div></div>
+      <div><div class="stat-sub">Projected total</div><div class="stat-value">{proj:.1f} <small>/ 100</small></div></div>
+      <div><span class="badge" style="background:{CAT_COLOR[pcat]}">{pcat}</span></div>
+    </div>
+    <div class="bar-wrap" style="margin-top:16px"><div class="bar-fill" style="width:{tgt / 50 * 100:.0f}%;background:#6366f1"></div></div>
+    <div class="stat-sub">Target is {tgt / 50 * 100:.0f}% of the final term paper</div></div>""")
+
     qcols = st.columns(2, gap="medium")
     for col, (subject, level, q, freq) in zip(qcols, quiz_plan(scores)):
         with col:
@@ -493,6 +522,8 @@ report = pd.DataFrame([{
     "Assessment Total": round(res["total"], 2),
     "Predicted Score": round(res["predicted"], 2),
     "Performance": cat,
+    "Previous GPA": res["gpa"],
+    "Final Term Target": res["target"],
     "Maths Concept Background": scores[SUBJECTS[0]],
     "Programming Background": scores[SUBJECTS[1]],
     "Weak Areas": ", ".join(weak) or "None",
