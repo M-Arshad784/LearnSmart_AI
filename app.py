@@ -37,64 +37,103 @@ FEATURES = [
 st.markdown(
     """
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 #MainMenu, footer, header {visibility: hidden;}
-.block-container {padding-top: 1.6rem; max-width: 1150px;}
-html, body, [class*="css"] {font-family: 'Inter', 'Segoe UI', sans-serif;}
+.block-container {padding-top: 1.4rem; padding-bottom: 3rem; max-width: 1180px;}
+html, body, [class*="css"], .stApp {font-family: 'Inter', 'Segoe UI', sans-serif;}
+.stApp {background: #f5f6fa;}
 
-.hero {
-  background: linear-gradient(120deg, #4f46e5 0%, #7c3aed 55%, #db2777 100%);
-  border-radius: 24px; padding: 38px 42px; color: #fff; margin-bottom: 22px;
-  box-shadow: 0 18px 40px -18px rgba(79,70,229,.65);
+/* ── Header ── */
+.topbar {
+  display:flex; align-items:center; justify-content:space-between; gap:20px; flex-wrap:wrap;
+  background: linear-gradient(115deg, #0f172a 0%, #1e1b4b 55%, #3730a3 100%);
+  border-radius: 20px; padding: 28px 34px; margin-bottom: 26px;
+  box-shadow: 0 20px 40px -22px rgba(15,23,42,.8);
 }
-.hero h1 {margin: 0; font-size: 2.4rem; font-weight: 800; color: #fff; letter-spacing: -.5px;}
-.hero p  {margin: 6px 0 0; font-size: 1.05rem; opacity: .9; color: #fff;}
+.brand {display:flex; align-items:center; gap:16px;}
+.logo {width:52px; height:52px; border-radius:14px; background:linear-gradient(135deg,#818cf8,#c084fc);
+       display:flex; align-items:center; justify-content:center; font-size:1.6rem;}
+.brand h1 {margin:0; color:#fff; font-size:1.75rem; font-weight:800; letter-spacing:-.4px; line-height:1.1;}
+.brand p  {margin:3px 0 0; color:#c7d2fe; font-size:.95rem;}
+.chips {display:flex; gap:10px; flex-wrap:wrap;}
+.chip {background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.18); color:#e0e7ff;
+       padding:7px 14px; border-radius:999px; font-size:.8rem; font-weight:600;}
 
-.section-title {font-weight: 700; font-size: 1.05rem; color: #1e1b4b; margin: 0 0 4px;}
+/* ── Form sections ── */
+.sec {display:flex; align-items:center; gap:12px; margin-bottom:6px;}
+.sec .n {width:30px; height:30px; border-radius:9px; background:#eef2ff; color:#4f46e5;
+         font-weight:800; font-size:.85rem; display:flex; align-items:center; justify-content:center;}
+.sec .h {font-weight:700; font-size:1.02rem; color:#0f172a;}
+.sec .s {font-size:.78rem; color:#64748b; margin-top:-2px;}
 
-.card {
-  background: #fff; border-radius: 18px; padding: 20px 22px;
-  border: 1px solid #ececf6; box-shadow: 0 6px 18px -12px rgba(30,27,75,.25);
-  height: 100%;
+div[data-testid="stVerticalBlockBorderWrapper"] {
+  border-radius: 18px !important; background:#fff; border:1px solid #e5e7f0 !important;
+  box-shadow: 0 8px 24px -16px rgba(15,23,42,.25);
 }
-.stat-label {font-size: .78rem; color: #6b7280; text-transform: uppercase; letter-spacing: .08em; font-weight: 600;}
-.stat-value {font-size: 2.3rem; font-weight: 800; color: #1e1b4b; line-height: 1.15;}
-.stat-sub {font-size: .85rem; color: #6b7280;}
-.badge {display:inline-block; padding: 6px 16px; border-radius: 999px; color:#fff; font-weight: 700; font-size: 1.1rem;}
+div[data-testid="stForm"] {border:none; padding:0; background:transparent;}
+label p, div[data-testid="stWidgetLabel"] p {font-size:.85rem !important; font-weight:600 !important; color:#334155 !important;}
 
-.bar-wrap {background:#eef0fb; border-radius: 999px; height: 12px; overflow: hidden; margin: 8px 0 4px;}
-.bar-fill {height: 100%; border-radius: 999px;}
-.row-top {display:flex; justify-content: space-between; align-items:center; font-weight:600; color:#1e1b4b;}
-.pill {font-size:.72rem; font-weight:700; padding:3px 10px; border-radius:999px; color:#fff;}
-
-.res {display:flex; gap:14px; align-items:center; background:#fff; border:1px solid #ececf6;
-      border-radius:16px; padding:14px 18px; margin-bottom:10px;}
-.res .ico {font-size:1.6rem; background:#f1f0ff; width:46px; height:46px; border-radius:12px;
-           display:flex; align-items:center; justify-content:center;}
-.res .t {font-weight:700; color:#1e1b4b;}
-.res .m {font-size:.82rem; color:#6b7280;}
-.res .match {margin-left:auto; font-weight:800; color:#6366f1; font-size:1.1rem;}
-
-.day {background:#fff; border:1px solid #ececf6; border-radius:16px; padding:14px 16px; height:100%;}
-.day .d {font-weight:800; color:#6366f1; font-size:.9rem; margin-bottom:6px;}
-.day .p {font-weight:600; color:#1e1b4b; font-size:.9rem;}
-.day .s {color:#6b7280; font-size:.82rem; margin-top:2px;}
-
-.tip {background:#fff; border-left: 5px solid #6366f1; border-radius: 12px; padding: 12px 16px;
-      margin-bottom: 10px; color:#1e1b4b; font-weight:500; border-top:1px solid #ececf6;
-      border-right:1px solid #ececf6; border-bottom:1px solid #ececf6;}
-
-div[data-testid="stForm"] {border: none; padding: 0; background: transparent;}
-div[data-testid="stVerticalBlockBorderWrapper"] {border-radius: 18px; background:#fff;}
-div.stButton > button, div[data-testid="stFormSubmitButton"] > button {
-  background: linear-gradient(120deg, #4f46e5, #7c3aed); color: #fff; border: none;
-  border-radius: 14px; padding: .7rem 1rem; font-weight: 700; font-size: 1.05rem; width: 100%;
+div[data-testid="stNumberInput"] input, div[data-testid="stTextInput"] input {
+  background:#f8fafc; border-radius:10px; color:#0f172a; font-weight:500;
 }
-div.stButton > button:hover, div[data-testid="stFormSubmitButton"] > button:hover {
-  filter: brightness(1.08); color:#fff; border:none;
+div[data-testid="stNumberInput"] > div > div, div[data-testid="stTextInput"] > div > div {
+  border-radius:10px; border:1px solid #dbe0ea; background:#f8fafc;
 }
-button[data-baseweb="tab"] {font-weight: 700;}
-.empty {text-align:center; padding: 46px 10px; color:#6b7280;}
-.empty .big {font-size: 3rem;}
+div[data-testid="stNumberInput"] > div > div:focus-within, div[data-testid="stTextInput"] > div > div:focus-within {
+  border-color:#6366f1; box-shadow:0 0 0 3px rgba(99,102,241,.15);
+}
+
+div[data-testid="stFormSubmitButton"] > button, div.stDownloadButton > button {
+  background: linear-gradient(115deg, #4338ca, #6d28d9); color:#fff; border:none;
+  border-radius:12px; padding:.75rem 1.2rem; font-weight:700; font-size:1rem; width:100%;
+  box-shadow: 0 10px 22px -10px rgba(79,70,229,.7);
+}
+div[data-testid="stFormSubmitButton"] > button:hover, div.stDownloadButton > button:hover {
+  filter:brightness(1.1); color:#fff; border:none;
+}
+
+/* ── Result cards ── */
+.card {background:#fff; border-radius:16px; padding:20px 22px; border:1px solid #e5e7f0;
+       box-shadow:0 8px 24px -16px rgba(15,23,42,.25); height:100%;}
+.kpi {border-top:4px solid var(--c,#6366f1);}
+.stat-label {font-size:.72rem; color:#64748b; text-transform:uppercase; letter-spacing:.09em; font-weight:700;}
+.stat-value {font-size:2.2rem; font-weight:800; color:#0f172a; line-height:1.2; margin-top:4px;}
+.stat-value small {font-size:1rem; color:#94a3b8; font-weight:600;}
+.stat-sub {font-size:.83rem; color:#64748b; margin-top:2px;}
+.badge {display:inline-block; padding:6px 16px; border-radius:999px; color:#fff; font-weight:700; font-size:1.05rem;}
+
+.report-h {display:flex; align-items:baseline; justify-content:space-between; margin:6px 0 14px;}
+.report-h h2 {margin:0; font-size:1.5rem; font-weight:800; color:#0f172a; letter-spacing:-.3px;}
+.report-h span {color:#64748b; font-size:.9rem;}
+
+.bar-wrap {background:#eef0f7; border-radius:999px; height:10px; overflow:hidden; margin:10px 0 6px;}
+.bar-fill {height:100%; border-radius:999px;}
+.row-top {display:flex; justify-content:space-between; align-items:center; font-weight:700; color:#0f172a;}
+.pill {font-size:.7rem; font-weight:700; padding:3px 10px; border-radius:999px; color:#fff;}
+
+.res {display:flex; gap:14px; align-items:center; background:#fff; border:1px solid #e5e7f0;
+      border-radius:14px; padding:13px 18px; margin-bottom:10px;}
+.res .ico {font-size:1.35rem; background:#eef2ff; width:44px; height:44px; border-radius:12px;
+           display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+.res .t {font-weight:700; color:#0f172a;}
+.res .m {font-size:.8rem; color:#64748b;}
+.res .match {margin-left:auto; text-align:right; font-weight:800; color:#4f46e5; font-size:1.05rem; line-height:1.1;}
+.res .match small {display:block; font-size:.65rem; color:#94a3b8; font-weight:600; text-transform:uppercase; letter-spacing:.06em;}
+
+.day {background:#fff; border:1px solid #e5e7f0; border-radius:14px; padding:14px 14px; height:100%;}
+.day .d {font-weight:800; color:#4f46e5; font-size:.8rem; text-transform:uppercase; letter-spacing:.08em; margin-bottom:8px;}
+.day .p {font-weight:700; color:#0f172a; font-size:.86rem;}
+.day .s {color:#64748b; font-size:.78rem; margin-top:3px;}
+
+.tip {display:flex; gap:12px; align-items:center; background:#fff; border:1px solid #e5e7f0; border-radius:14px;
+      padding:13px 18px; margin-bottom:10px; color:#0f172a; font-weight:500;}
+.tip .i {width:36px; height:36px; border-radius:10px; background:#eef2ff; display:flex; align-items:center; justify-content:center;}
+
+button[data-baseweb="tab"] {font-weight:700; color:#64748b;}
+button[data-baseweb="tab"][aria-selected="true"] {color:#4338ca;}
+.empty {text-align:center; padding:50px 10px; color:#64748b; background:#fff; border:1px dashed #cfd5e3; border-radius:18px;}
+.empty .big {font-size:2.6rem;}
+.empty h3 {color:#0f172a; margin:6px 0 2px;}
 </style>
 """,
     unsafe_allow_html=True,
@@ -254,131 +293,158 @@ def make_tips(v):
 
 # ───────────────────────── Header ─────────────────────────
 html("""
-<div class="hero">
-  <h1>🎓 LearnSmart AI</h1>
-  <p>Your personal learning coach. Enter your details and get a tailored study plan.</p>
+<div class="topbar">
+  <div class="brand"><div class="logo">🎓</div>
+    <div><h1>LearnSmart AI</h1><p>Personalized learning recommendations</p></div></div>
+  <div class="chips"><span class="chip">Score prediction</span><span class="chip">Smart resources</span><span class="chip">Weekly plan</span></div>
 </div>
 """)
 
+
+def section(n, title, sub):
+    html(f'<div class="sec"><div class="n">{n}</div><div><div class="h">{title}</div><div class="s">{sub}</div></div></div>')
+
+
+def num(label, lo, hi, step, key):
+    """Typed numeric input (empty until the student fills it in)."""
+    return st.number_input(
+        label, min_value=float(lo), max_value=float(hi), value=None,
+        step=float(step), placeholder=f"{lo:g} – {hi:g}", key=key,
+    )
+
+
 # ───────────────────────── Input form ─────────────────────────
 with st.form("student_form"):
-    name = st.text_input("Student name", placeholder="Your name", label_visibility="collapsed")
+    name = st.text_input("Student name", placeholder="Enter your name")
+    st.write("")
 
     c1, c2, c3 = st.columns(3, gap="medium")
     with c1:
         with st.container(border=True):
-            st.markdown('<p class="section-title">📚 Study habits</p>', unsafe_allow_html=True)
-            study_hours = st.slider("Daily study hours", 0.0, 16.0, 5.0, 0.5)
-            attendance = st.slider("Attendance %", 0, 100, 80)
-            sleep_hours = st.slider("Daily sleep hours", 0.0, 12.0, 7.0, 0.5)
-            previous = st.slider("Previous exam score %", 0, 100, 65)
+            section("1", "Study habits", "Your daily routine")
+            study_hours = num("Daily study hours", 0, 16, 0.5, "study_hours")
+            attendance = num("Attendance (%)", 0, 100, 1, "attendance")
+            sleep_hours = num("Daily sleep hours", 0, 12, 0.5, "sleep_hours")
+            previous = num("Previous exam score (%)", 0, 100, 1, "previous")
     with c2:
         with st.container(border=True):
-            st.markdown('<p class="section-title">📝 Assessment marks</p>', unsafe_allow_html=True)
-            quiz = st.slider("Quizzes (/10)", 1.0, 10.0, 6.0, 0.5)
-            presentation = st.slider("Presentation (/5)", 1.0, 5.0, 3.0, 0.5)
-            project = st.slider("Project (/10)", 1.0, 10.0, 6.0, 0.5)
-            midterm = st.slider("Midterm (/25)", 1.0, 25.0, 15.0, 0.5)
-            final_term = st.slider("Final term (/50)", 1.0, 50.0, 30.0, 0.5)
+            section("2", "Assessment marks", "Marks obtained so far")
+            quiz = num("Quizzes (out of 10)", 1, 10, 0.5, "quiz")
+            presentation = num("Presentation (out of 5)", 1, 5, 0.5, "presentation")
+            project = num("Major project (out of 10)", 1, 10, 0.5, "project")
+            midterm = num("Midterm (out of 25)", 1, 25, 0.5, "midterm")
+            final_term = num("Final term (out of 50)", 1, 50, 0.5, "final_term")
     with c3:
         with st.container(border=True):
-            st.markdown('<p class="section-title">🧩 Background</p>', unsafe_allow_html=True)
-            maths = st.slider("Maths concepts %", 0, 100, 60)
-            prog = st.slider("Programming %", 0, 100, 55)
-            available = st.slider("Hours/day for study plan", 1, 12, 4)
+            section("3", "Background", "Current skill level")
+            maths = num("Maths concepts (%)", 0, 100, 1, "maths")
+            prog = num("Programming (%)", 0, 100, 1, "prog")
+            available = num("Study hours per day for plan", 1, 12, 0.5, "available")
 
-    submitted = st.form_submit_button("✨  Analyze my learning")
+    st.write("")
+    submitted = st.form_submit_button("Generate my report")
 
 if submitted:
-    row = pd.DataFrame(
-        [[study_hours, attendance, sleep_hours, previous, quiz, presentation,
-          project, midterm, final_term, maths, prog]],
-        columns=FEATURES,
-    )
-    predicted = float(np.clip(best_model.predict(scaler.transform(row))[0], 0, 100))
-    st.session_state["result"] = dict(
-        name=name.strip() or "Student",
-        values=row.iloc[0].to_dict(),
-        scores={SUBJECTS[0]: maths, SUBJECTS[1]: prog},
-        total=quiz + presentation + project + midterm + final_term,
-        predicted=predicted,
-        category=clf.predict(row)[0],
-        proba=dict(zip(clf.classes_, clf.predict_proba(row)[0])),
-        hours=available,
-    )
+    required = {
+        "Daily study hours": study_hours, "Attendance": attendance, "Daily sleep hours": sleep_hours,
+        "Previous exam score": previous, "Quizzes": quiz, "Presentation": presentation,
+        "Major project": project, "Midterm": midterm, "Final term": final_term,
+        "Maths concepts": maths, "Programming": prog, "Study hours per day for plan": available,
+    }
+    missing = [k for k, v in required.items() if v is None]
+    if missing:
+        st.error("Please fill in: " + ", ".join(missing))
+    else:
+        row = pd.DataFrame(
+            [[study_hours, attendance, sleep_hours, previous, quiz, presentation,
+              project, midterm, final_term, maths, prog]],
+            columns=FEATURES,
+        )
+        predicted = float(np.clip(best_model.predict(scaler.transform(row))[0], 0, 100))
+        st.session_state["result"] = dict(
+            name=(name or "").strip() or "Student",
+            values=row.iloc[0].to_dict(),
+            scores={SUBJECTS[0]: maths, SUBJECTS[1]: prog},
+            total=quiz + presentation + project + midterm + final_term,
+            predicted=predicted,
+            category=clf.predict(row)[0],
+            proba=dict(zip(clf.classes_, clf.predict_proba(row)[0])),
+            hours=available,
+        )
 
 # ───────────────────────── Results ─────────────────────────
 res = st.session_state.get("result")
+st.write("")
 
 if not res:
     html("""
-    <div class="empty">
-      <div class="big">🚀</div>
-      <h3 style="color:#1e1b4b;margin:6px 0 0;">Ready when you are</h3>
-      <p>Fill in the details above and hit <b>Analyze</b>.</p>
-    </div>
+    <div class="empty"><div class="big">📊</div>
+    <h3>Your report will appear here</h3>
+    <p>Enter your details above and click <b>Generate my report</b>.</p></div>
     """)
     st.stop()
 
 scores, cat = res["scores"], res["category"]
-st.markdown(f"## 👋 Hi {res['name']}, here's your report")
+html(f'<div class="report-h"><h2>Report for {res["name"]}</h2><span>Based on {best_name}</span></div>')
 
-# Top stats
 a, b, c = st.columns(3, gap="medium")
 with a:
-    html(f"""<div class="card"><div class="stat-label">Predicted score</div>
-    <div class="stat-value">{res['predicted']:.1f}<span style="font-size:1.1rem;color:#9ca3af"> /100</span></div>
-    <div class="stat-sub">AI estimate · {best_name}</div></div>""")
+    html(f"""<div class="card kpi" style="--c:#6366f1"><div class="stat-label">Predicted score</div>
+    <div class="stat-value">{res['predicted']:.1f} <small>/ 100</small></div>
+    <div class="stat-sub">AI estimate of final result</div></div>""")
 with b:
-    html(f"""<div class="card"><div class="stat-label">Performance</div>
-    <div style="margin:10px 0 8px"><span class="badge" style="background:{CAT_COLOR[cat]}">{CAT_EMOJI[cat]} {cat}</span></div>
+    html(f"""<div class="card kpi" style="--c:{CAT_COLOR[cat]}"><div class="stat-label">Performance</div>
+    <div style="margin:10px 0 8px"><span class="badge" style="background:{CAT_COLOR[cat]}">{cat}</span></div>
     <div class="stat-sub">Confidence {max(res['proba'].values()) * 100:.0f}%</div></div>""")
 with c:
-    html(f"""<div class="card"><div class="stat-label">Assessment total</div>
-    <div class="stat-value">{res['total']:.1f}<span style="font-size:1.1rem;color:#9ca3af"> /100</span></div>
-    <div class="stat-sub">Marks entered</div></div>""")
+    html(f"""<div class="card kpi" style="--c:#0ea5e9"><div class="stat-label">Assessment total</div>
+    <div class="stat-value">{res['total']:.1f} <small>/ 100</small></div>
+    <div class="stat-sub">Sum of your marks</div></div>""")
 
 st.write("")
 
-# Gauge + probabilities
-g1, g2 = st.columns([1, 1], gap="medium")
+g1, g2 = st.columns(2, gap="medium")
 with g1:
-    gauge = go.Figure(go.Indicator(
-        mode="gauge+number", value=res["predicted"],
-        number={"font": {"size": 44, "color": "#1e1b4b"}},
-        gauge={
-            "axis": {"range": [0, 100], "tickcolor": "#9ca3af"},
-            "bar": {"color": CAT_COLOR[cat], "thickness": 0.3},
-            "bgcolor": "#f3f4fb", "borderwidth": 0,
-            "steps": [
-                {"range": [0, 50], "color": "#fee2e2"},
-                {"range": [50, 65], "color": "#fef3c7"},
-                {"range": [65, 80], "color": "#dbeafe"},
-                {"range": [80, 100], "color": "#d1fae5"},
-            ],
-        },
-    ))
-    gauge.update_layout(height=270, margin=dict(l=25, r=25, t=30, b=10), paper_bgcolor="rgba(0,0,0,0)")
-    st.plotly_chart(gauge, width="stretch", config={"displayModeBar": False})
+    with st.container(border=True):
+        gauge = go.Figure(go.Indicator(
+            mode="gauge+number", value=res["predicted"],
+            number={"font": {"size": 42, "color": "#0f172a"}},
+            gauge={
+                "axis": {"range": [0, 100], "tickcolor": "#94a3b8"},
+                "bar": {"color": CAT_COLOR[cat], "thickness": 0.3},
+                "bgcolor": "#f1f5f9", "borderwidth": 0,
+                "steps": [
+                    {"range": [0, 50], "color": "#fee2e2"},
+                    {"range": [50, 65], "color": "#fef3c7"},
+                    {"range": [65, 80], "color": "#dbeafe"},
+                    {"range": [80, 100], "color": "#d1fae5"},
+                ],
+            },
+        ))
+        gauge.update_layout(height=250, margin=dict(l=25, r=25, t=25, b=5), paper_bgcolor="rgba(0,0,0,0)",
+                            font=dict(family="Inter"))
+        st.plotly_chart(gauge, width="stretch", config={"displayModeBar": False})
 with g2:
-    probs = [res["proba"].get(k, 0) * 100 for k in CATEGORIES]
-    fig = go.Figure(go.Bar(
-        x=probs, y=CATEGORIES, orientation="h",
-        marker_color=[CAT_COLOR[k] for k in CATEGORIES],
-        text=[f"{p:.0f}%" for p in probs], textposition="outside",
-    ))
-    fig.update_layout(
-        height=270, margin=dict(l=10, r=40, t=30, b=10), title="Category chances",
-        xaxis=dict(range=[0, 115], visible=False), yaxis=dict(autorange="reversed"),
-        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(color="#1e1b4b"),
-    )
-    st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+    with st.container(border=True):
+        probs = [res["proba"].get(k, 0) * 100 for k in CATEGORIES]
+        fig = go.Figure(go.Bar(
+            x=probs, y=CATEGORIES, orientation="h",
+            marker_color=[CAT_COLOR[k] for k in CATEGORIES],
+            text=[f"{p:.0f}%" for p in probs], textposition="outside",
+        ))
+        fig.update_layout(
+            height=250, margin=dict(l=10, r=40, t=35, b=5), title=dict(text="Category chances", font=dict(size=14)),
+            xaxis=dict(range=[0, 115], visible=False), yaxis=dict(autorange="reversed"),
+            paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+            font=dict(color="#0f172a", family="Inter"),
+        )
+        st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
-# Tabs
-t1, t2, t3, t4 = st.tabs(["💪 Strengths", "📚 Resources", "🗓️ Study plan", "💡 Tips"])
+st.write("")
+t1, t2, t3, t4 = st.tabs(["Strengths", "Resources", "Study plan", "Tips"])
 
 with t1:
+    st.write("")
     cols = st.columns(2, gap="medium")
     for col, subject in zip(cols, SUBJECTS):
         sc = scores[subject]
@@ -388,24 +454,25 @@ with t1:
             <div class="row-top"><span>{SUBJECT_ICON[subject]} {SHORT[subject]}</span>
             <span class="pill" style="background:{STATUS_COLOR[stt]}">{stt}</span></div>
             <div class="bar-wrap"><div class="bar-fill" style="width:{sc}%;background:{STATUS_COLOR[stt]}"></div></div>
-            <div class="stat-sub">{sc:.0f}% · suggested level: <b>{LEVELS[level_from_score(sc)]}</b></div>
+            <div class="stat-sub">{sc:g}% &nbsp;·&nbsp; Suggested level: <b>{LEVELS[level_from_score(sc)]}</b></div>
             </div>""")
 
 with t2:
-    rec = recommend_resources(scores)
-    for r in rec.itertuples():
+    st.write("")
+    for r in recommend_resources(scores).itertuples():
         html(f"""<div class="res"><div class="ico">{TYPE_ICON[r.type]}</div>
         <div><div class="t">{r.title}</div>
         <div class="m">{SHORT[r.subject]} · {r.level} · {r.type} · {r.minutes} min</div></div>
-        <div class="match">{r.match:.0f}%</div></div>""")
+        <div class="match">{r.match:.0f}%<small>match</small></div></div>""")
 
 with t3:
+    st.write("")
     split, weekly = study_plan(scores, res["hours"])
     qcols = st.columns(2, gap="medium")
     for col, (subject, level, q, freq) in zip(qcols, quiz_plan(scores)):
         with col:
-            html(f"""<div class="card"><div class="stat-label">{SUBJECT_ICON[subject]} {SHORT[subject]} · {split[subject]} h/week</div>
-            <div class="stat-value" style="font-size:1.5rem">{q} questions · {freq}</div>
+            html(f"""<div class="card"><div class="stat-label">{SUBJECT_ICON[subject]} {SHORT[subject]} · {split[subject]} h / week</div>
+            <div class="stat-value" style="font-size:1.45rem">{q} questions · {freq}</div>
             <div class="stat-sub">Quiz level: {level}</div></div>""")
     st.write("")
     day_cols = st.columns(7, gap="small")
@@ -414,8 +481,9 @@ with t3:
             html(f'<div class="day"><div class="d">{d}</div><div class="p">{p}</div><div class="s">{s}</div></div>')
 
 with t4:
+    st.write("")
     for icon, text in make_tips(res["values"]):
-        html(f'<div class="tip">{icon}&nbsp; {text}</div>')
+        html(f'<div class="tip"><div class="i">{icon}</div><div>{text}</div></div>')
 
 # Download
 st.write("")
@@ -429,7 +497,9 @@ report = pd.DataFrame([{
     "Programming Background": scores[SUBJECTS[1]],
     "Weak Areas": ", ".join(weak) or "None",
 }])
-st.download_button(
-    "⬇️  Download report (CSV)", report.to_csv(index=False).encode(),
-    "learnsmart_student_report.csv", "text/csv",
-)
+_, mid, _ = st.columns([1, 1, 1])
+with mid:
+    st.download_button(
+        "Download report (CSV)", report.to_csv(index=False).encode(),
+        "learnsmart_student_report.csv", "text/csv",
+    )
